@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Development hell</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    #wrapper {
+      width: 800px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #hud {
+      width: 800px;
+      height: 56px;
+      background: #ffffff;
+      border: 2px solid #111111;
+      border-bottom: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+
+    #hp-display {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #b91c1c;
+      min-width: 180px;
+    }
+
+    #timer {
+      font-size: 32px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #111111;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    #level-box {
+      min-width: 180px;
+      text-align: right;
+    }
+
+    #level-display {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #1d4ed8;
+      line-height: 1.2;
+    }
+
+    #exp-display {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #4b5563;
+    }
+
+    #game-container {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 2px solid #111111;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 800px;
+      height: 600px;
+      background: #ffffff;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.92);
+      z-index: 3;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .overlay.visible {
+      display: flex;
+    }
+
+    /* Schermata Level Up */
+    #levelup-title {
+      font-size: 34px;
+      font-weight: 800;
+      color: #1d4ed8;
+      margin-bottom: 8px;
+    }
+
+    #levelup-subtitle {
+      font-size: 15px;
+      color: #374151;
+      margin-bottom: 22px;
+    }
+
+    #upgrade-list {
+      display: flex;
+      gap: 14px;
+      width: 100%;
+      max-width: 720px;
+      justify-content: center;
+    }
+
+    .upgrade-btn {
+      flex: 1;
+      background: #ffffff;
+      border: 2px solid #111111;
+      padding: 18px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      min-height: 165px;
+      transition: background 0.12s, transform 0.12s;
+      font-family: inherit;
+    }
+
+    .upgrade-btn:hover {
+      background: #eff6ff;
+      border-color: #1d4ed8;
+      transform: translateY(-2px);
+    }
+
+    .upgrade-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #111111;
+      margin-bottom: 8px;
+    }
+
+    .upgrade-desc {
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .upgrade-stat {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
+
+    /* Menu di Pausa */
+    #pause-title {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #111111;
+      margin-bottom: 24px;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 240px;
+    }
+
+    .menu-btn {
+      background: #ffffff;
+      border: 2px solid #111111;
+      padding: 12px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #111111;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.12s;
+    }
+
+    .menu-btn:hover {
+      background: #f3f4f6;
+    }
+
+    .menu-btn.danger:hover {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #b91c1c;
+    }
+
+    /* Schermata Fine Partita / Uscita */
+    #end-title {
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+
+    #end-title.victory {
+      color: #15803d;
+    }
+
+    #end-title.defeat {
+      color: #dc2626;
+    }
+
+    #end-title.exit {
+      color: #111111;
+    }
+
+    #end-subtitle {
+      font-size: 18px;
+      color: #222222;
+      margin-bottom: 18px;
+    }
+
+    #end-restart {
+      font-size: 16px;
+      font-weight: 600;
+      color: #444444;
+    }
+  </style>
+</head>
+<body>
+  <div id="wrapper">
+    <div id="hud">
+      <div id="hp-display">HP: 1000 / 1000</div>
+      <div id="timer">10:00</div>
+      <div id="level-box">
+        <div id="level-display">Livello: 1</div>
+        <div id="exp-display">EXP: 0 / 15</div>
+      </div>
+    </div>
+
+    <div id="game-container">
+      <canvas id="game" width="800" height="600"></canvas>
+
+      <!-- Schermata scelta potenziamento -->
+      <div id="levelup-screen" class="overlay">
+        <div id="levelup-title">LIVELLO SUPERATO!</div>
+        <div id="levelup-subtitle">Scegli un solo potenziamento per continuare</div>
+        <div id="upgrade-list">
+          <button class="upgrade-btn" data-upgrade="damage">
+            <div>
+              <div class="upgrade-name">Aumento Danno</div>
+              <div class="upgrade-desc">+25 danni ai proiettili</div>
+            </div>
+            <div class="upgrade-stat" id="stat-damage"></div>
+          </button>
+
+          <button class="upgrade-btn" data-upgrade="fireRate">
+            <div>
+              <div class="upgrade-name">Velocità di Sparo</div>
+              <div class="upgrade-desc">-0.2 secondi tra gli spari</div>
+            </div>
+            <div class="upgrade-stat" id="stat-fireRate"></div>
+          </button>
+
+          <button class="upgrade-btn" data-upgrade="bulletSpeed">
+            <div>
+              <div class="upgrade-name">Velocità Proiettili</div>
+              <div class="upgrade-desc">+2 pixel base alla velocità (x5)</div>
+            </div>
+            <div class="upgrade-stat" id="stat-bulletSpeed"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu di pausa -->
+      <div id="pause-screen" class="overlay">
+        <div id="pause-title">PAUSA</div>
+        <div class="menu-buttons">
+          <button class="menu-btn" id="btn-continue">Continua</button>
+          <button class="menu-btn" id="btn-restart">Ricomincia</button>
+          <button class="menu-btn danger" id="btn-exit">Esci</button>
+        </div>
+      </div>
+
+      <!-- Schermata vittoria / sconfitta / uscita -->
+      <div id="end-screen" class="overlay">
+        <div id="end-title"></div>
+        <div id="end-subtitle"></div>
+        <div id="end-restart">Premi R per ricominciare</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+
+      const timerEl = document.getElementById("timer");
+      const hpEl = document.getElementById("hp-display");
+      const levelEl = document.getElementById("level-display");
+      const expEl = document.getElementById("exp-display");
+
+      const levelupScreenEl = document.getElementById("levelup-screen");
+      const statDamageEl = document.getElementById("stat-damage");
+      const statFireRateEl = document.getElementById("stat-fireRate");
+      const statBulletSpeedEl = document.getElementById("stat-bulletSpeed");
+      const upgradeButtons = document.querySelectorAll(".upgrade-btn");
+
+      const pauseScreenEl = document.getElementById("pause-screen");
+      const btnContinue = document.getElementById("btn-continue");
+      const btnRestart = document.getElementById("btn-restart");
+      const btnExit = document.getElementById("btn-exit");
+
+      const endScreenEl = document.getElementById("end-screen");
+      const endTitleEl = document.getElementById("end-title");
+      const endSubtitleEl = document.getElementById("end-subtitle");
+
+      // Dimensioni fisse della mappa di gioco
+      const GAME_WIDTH = 800;
+      const GAME_HEIGHT = 600;
+
+      // Regole base di gioco
+      const PLAYER_MAX_HP = 1000;
+      const ENEMY_MAX_HP = 500;
+      const BASE_BULLET_DAMAGE = 250;
+      const PLAYER_SPEED = 10 * 10;       // 100 pixel al secondo
+      const ENEMY_SPEED = 5 * 5;          // 25 pixel al secondo
+      const BASE_BULLET_SPEED = 20;       // valore base pre-moltiplicazione
+      const BULLET_SPEED_MULT = 5;        // x5
+      const BASE_FIRE_INTERVAL = 2.0;     // 1 proiettile ogni 2 secondi
+      const CONTACT_DPS = 200;            // 200 danni per secondo di contatto
+      const TOTAL_TIME = 10 * 60;         // 10 minuti (600 secondi)
+      const SPAWN_INTERVAL = 3.0;         // spawn ogni 3 secondi
+      const CRYSTAL_EXP = 5;              // exp per cristallo
+      const EXP_PER_LEVEL = 15;           // exp necessaria per salire di livello
+
+      // Dimensioni entità
+      const PLAYER_WIDTH = 24;
+      const PLAYER_HEIGHT = 32;
+      const ENEMY_RADIUS = 12;
+      const BULLET_RADIUS = 4;
+      const CRYSTAL_RADIUS = 8;
+
+      const keys = Object.create(null);
+
+      let state = null;
+      let lastTime = performance.now();
+
+      function clearKeys() {
+        for (const k in keys) {
+          keys[k] = false;
+        }
+      }
+
+      function getBulletDamage() {
+        return BASE_BULLET_DAMAGE + state.upgrades.damage * 25;
+      }
+
+      function getFireInterval() {
+        return Math.max(0.1, Number((BASE_FIRE_INTERVAL - state.upgrades.fireRate * 0.2).toFixed(2)));
+      }
+
+      function getBulletSpeed() {
+        return (BASE_BULLET_SPEED + state.upgrades.bulletSpeed * 2) * BULLET_SPEED_MULT;
+      }
+
+      function clampPlayer() {
+        const halfW = PLAYER_WIDTH / 2;
+        const halfH = PLAYER_HEIGHT / 2;
+        state.player.x = Math.max(halfW, Math.min(GAME_WIDTH - halfW, state.player.x));
+        state.player.y = Math.max(halfH, Math.min(GAME_HEIGHT - halfH, state.player.y));
+      }
+
+      function initGame() {
+        clearKeys();
+        state = {
+          player: {
+            x: GAME_WIDTH / 2,
+            y: GAME_HEIGHT / 2,
+            hp: PLAYER_MAX_HP,
+            exp: 0,
+            level: 1,
+            hitFlash: 0
+          },
+          upgrades: {
+            damage: 0,
+            fireRate: 0,
+            bulletSpeed: 0
+          },
+          enemies: [],
+          bullets: [],
+          crystals: [],
+          explosions: [],
+          timeRemaining: TOTAL_TIME,
+          elapsedTime: 0,
+          fireTimer: 0,
+          spawnTimer: 0,
+          pendingLevelUps: 0,
+          paused: false,
+          gameOver: false,
+          exited: false,
+          victory: false
+        };
+
+        levelupScreenEl.classList.remove("visible");
+        pauseScreenEl.classList.remove("visible");
+        endScreenEl.classList.remove("visible");
+
+        spawnWave();
+        updateHud();
+      }
+
+      function spawnWave() {
+        const minutes = state.elapsedTime / 60;
+        const maxCount = Math.ceil(1.5 * Math.pow(1.28, minutes));
+        const minCount = Math.max(1, Math.floor(maxCount * 0.45));
+        const count = minCount + Math.floor(Math.random() * (maxCount - minCount + 1));
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const minDist = 140;
+          const maxDist = 360;
+          const dist = minDist + Math.random() * (maxDist - minDist);
+
+          let ex = state.player.x + Math.cos(angle) * dist;
+          let ey = state.player.y + Math.sin(angle) * dist;
+
+          ex = Math.max(ENEMY_RADIUS, Math.min(GAME_WIDTH - ENEMY_RADIUS, ex));
+          ey = Math.max(ENEMY_RADIUS, Math.min(GAME_HEIGHT - ENEMY_RADIUS, ey));
+
+          const dx = ex - state.player.x;
+          const dy = ey - state.player.y;
+          if (dx * dx + dy * dy < 90 * 90) {
+            const safeAngle = angle + Math.PI;
+            ex = Math.max(ENEMY_RADIUS, Math.min(GAME_WIDTH - ENEMY_RADIUS, state.player.x + Math.cos(safeAngle) * 160));
+            ey = Math.max(ENEMY_RADIUS, Math.min(GAME_HEIGHT - ENEMY_RADIUS, state.player.y + Math.sin(safeAngle) * 160));
+          }
+
+          state.enemies.push({
+            x: ex,
+            y: ey,
+            hp: ENEMY_MAX_HP,
+            hitFlash: 0
+          });
+        }
+      }
+
+      function createExplosion(x, y, type) {
+        const isDeath = type === "death";
+        const particleCount = isDeath ? 14 : 6;
+        const maxRadius = isDeath ? 24 : 11;
+        const duration = isDeath ? 0.36 : 0.2;
+        const color = isDeath ? "#16a34a" : "#f59e0b";
+        const ringColor = isDeath ? "#22c55e" : "#ef4444";
+
+        const particles = [];
+        for (let i = 0; i < particleCount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (isDeath ? 40 : 25) + Math.random() * (isDeath ? 70 : 35);
+          particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: (isDeath ? 2.5 : 1.8) + Math.random() * 2
+          });
+        }
+
+        state.explosions.push({
+          x: x,
+          y: y,
+          age: 0,
+          duration: duration,
+          maxRadius: maxRadius,
+          color: color,
+          ringColor: ringColor,
+          particles: particles
+        });
+      }
+
+      function findNearestEnemy(fromX, fromY) {
+        let nearest = null;
+        let bestDistSq = Infinity;
+
+        for (let i = 0; i < state.enemies.length; i++) {
+          const e = state.enemies[i];
+          const dx = e.x - fromX;
+          const dy = e.y - fromY;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < bestDistSq) {
+            bestDistSq = dSq;
+            nearest = e;
+          }
+        }
+        return nearest;
+      }
+
+      function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+        const halfW = rw / 2;
+        const halfH = rh / 2;
+        const closestX = Math.max(rx - halfW, Math.min(cx, rx + halfW));
+        const closestY = Math.max(ry - halfH, Math.min(cy, ry + halfH));
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        return dx * dx + dy * dy <= cr * cr;
+      }
+
+      function openLevelUpScreen() {
+        clearKeys();
+        const curDmg = getBulletDamage();
+        const curFire = getFireInterval();
+        const nextFire = Math.max(0.1, Number((curFire - 0.2).toFixed(2)));
+        const curSpeed = getBulletSpeed();
+        const nextSpeed = (BASE_BULLET_SPEED + (state.upgrades.bulletSpeed + 1) * 2) * BULLET_SPEED_MULT;
+
+        statDamageEl.textContent = "Lv. " + state.upgrades.damage + " → " + (state.upgrades.damage + 1) + " (" + curDmg + " → " + (curDmg + 25) + ")";
+        statFireRateEl.textContent = "Lv. " + state.upgrades.fireRate + " → " + (state.upgrades.fireRate + 1) + " (" + curFire.toFixed(1) + "s → " + nextFire.toFixed(1) + "s)";
+        statBulletSpeedEl.textContent = "Lv. " + state.upgrades.bulletSpeed + " → " + (state.upgrades.bulletSpeed + 1) + " (" + curSpeed + " → " + nextSpeed + " px/s)";
+
+        levelupScreenEl.classList.add("visible");
+      }
+
+      function chooseUpgrade(type) {
+        if (state.pendingLevelUps <= 0 || state.gameOver || state.exited) return;
+
+        if (type === "damage") {
+          state.upgrades.damage += 1;
+        } else if (type === "fireRate") {
+          state.upgrades.fireRate += 1;
+        } else if (type === "bulletSpeed") {
+          state.upgrades.bulletSpeed += 1;
+        }
+
+        state.pendingLevelUps -= 1;
+
+        if (state.pendingLevelUps > 0) {
+          openLevelUpScreen();
+        } else {
+          levelupScreenEl.classList.remove("visible");
+        }
+      }
+
+      function togglePause() {
+        if (state.gameOver || state.exited || state.pendingLevelUps > 0) return;
+
+        state.paused = !state.paused;
+        if (state.paused) {
+          clearKeys();
+          pauseScreenEl.classList.add("visible");
+        } else {
+          pauseScreenEl.classList.remove("visible");
+        }
+      }
+
+      function exitGame() {
+        state.paused = false;
+        state.exited = true;
+        clearKeys();
+        pauseScreenEl.classList.remove("visible");
+
+        endTitleEl.textContent = "USCITO";
+        endTitleEl.className = "exit";
+        endSubtitleEl.textContent = "Hai chiuso la partita. Puoi chiudere la finestra o ricominciare.";
+        endScreenEl.classList.add("visible");
+      }
+
+      function endGame(victory) {
+        state.gameOver = true;
+        state.victory = victory;
+        clearKeys();
+        levelupScreenEl.classList.remove("visible");
+        pauseScreenEl.classList.remove("visible");
+
+        endTitleEl.textContent = victory ? "VITTORIA" : "SCONFITTA";
+        endTitleEl.className = victory ? "victory" : "defeat";
+        endSubtitleEl.textContent = victory
+          ? "Sei sopravvissuto per 10 minuti!"
+          : "I nemici ti hanno sopraffatto.";
+        endScreenEl.classList.add("visible");
+      }
+
+      function updateHud() {
+        const clampedTime = Math.max(0, Math.ceil(state.timeRemaining));
+        const mins = Math.floor(clampedTime / 60);
+        const secs = clampedTime % 60;
+        timerEl.textContent =
+          String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+
+        const hpValue = Math.max(0, Math.ceil(state.player.hp));
+        hpEl.textContent = "HP: " + hpValue + " / " + PLAYER_MAX_HP;
+
+        levelEl.textContent = "Livello: " + state.player.level;
+        expEl.textContent = "EXP: " + state.player.exp + " / " + EXP_PER_LEVEL;
+      }
+
+      function update(dt) {
+        if (state.paused || state.pendingLevelUps > 0 || state.gameOver || state.exited) {
+          return;
+        }
+
+        // Aggiorna timer
+        state.elapsedTime += dt;
+        state.timeRemaining -= dt;
+        if (state.timeRemaining <= 0) {
+          state.timeRemaining = 0;
+          updateHud();
+          endGame(true);
+          return;
+        }
+
+        // Movimento protagonista (100 px/s)
+        let moveX = 0;
+        let moveY = 0;
+        if (keys["arrowleft"] || keys["a"]) moveX -= 1;
+        if (keys["arrowright"] || keys["d"]) moveX += 1;
+        if (keys["arrowup"] || keys["w"]) moveY -= 1;
+        if (keys["arrowdown"] || keys["s"]) moveY += 1;
+
+        if (moveX !== 0 || moveY !== 0) {
+          const len = Math.hypot(moveX, moveY);
+          state.player.x += (moveX / len) * PLAYER_SPEED * dt;
+          state.player.y += (moveY / len) * PLAYER_SPEED * dt;
+          clampPlayer();
+        }
+
+        if (state.player.hitFlash > 0) {
+          state.player.hitFlash = Math.max(0, state.player.hitFlash - dt);
+        }
+
+        // Raccolta cristalli di exp (+5 exp, ogni 15 exp +1 livello)
+        for (let i = state.crystals.length - 1; i >= 0; i--) {
+          const c = state.crystals[i];
+          if (circleRectCollide(c.x, c.y, CRYSTAL_RADIUS, state.player.x, state.player.y, PLAYER_WIDTH, PLAYER_HEIGHT)) {
+            state.player.exp += CRYSTAL_EXP;
+            state.crystals.splice(i, 1);
+
+            while (state.player.exp >= EXP_PER_LEVEL) {
+              state.player.exp -= EXP_PER_LEVEL;
+              state.player.level += 1;
+              state.pendingLevelUps += 1;
+            }
+          }
+        }
+
+        if (state.pendingLevelUps > 0) {
+          updateHud();
+          openLevelUpScreen();
+          return;
+        }
+
+        // Spawn nemici ogni 3 secondi
+        state.spawnTimer += dt;
+        while (state.spawnTimer >= SPAWN_INTERVAL) {
+          state.spawnTimer -= SPAWN_INTERVAL;
+          spawnWave();
+        }
+
+        // Spara 1 proiettile secondo il fireInterval corrente lungo la retta verso il nemico più vicino allo spawn
+        const fireInterval = getFireInterval();
+        state.fireTimer += dt;
+        if (state.fireTimer >= fireInterval) {
+          if (state.enemies.length > 0) {
+            state.fireTimer -= fireInterval;
+            const target = findNearestEnemy(state.player.x, state.player.y);
+            let dirX = 1;
+            let dirY = 0;
+            if (target) {
+              const dx = target.x - state.player.x;
+              const dy = target.y - state.player.y;
+              const len = Math.hypot(dx, dy);
+              if (len > 0) {
+                dirX = dx / len;
+                dirY = dy / len;
+              }
+            }
+            state.bullets.push({
+              x: state.player.x,
+              y: state.player.y,
+              dirX: dirX,
+              dirY: dirY
+            });
+          } else {
+            state.fireTimer = fireInterval;
+          }
+        }
+
+        // Movimento proiettili in linea retta e collisioni
+        const bulletSpeed = getBulletSpeed();
+        const bulletDamage = getBulletDamage();
+
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const b = state.bullets[i];
+
+          b.x += b.dirX * bulletSpeed * dt;
+          b.y += b.dirY * bulletSpeed * dt;
+
+          if (b.x < -30 || b.x > GAME_WIDTH + 30 || b.y < -30 || b.y > GAME_HEIGHT + 30) {
+            state.bullets.splice(i, 1);
+            continue;
+          }
+
+          let hit = false;
+          for (let j = state.enemies.length - 1; j >= 0; j--) {
+            const e = state.enemies[j];
+            const dx = e.x - b.x;
+            const dy = e.y - b.y;
+            const hitRadius = ENEMY_RADIUS + BULLET_RADIUS;
+
+            if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+              e.hp -= bulletDamage;
+              e.hitFlash = 0.12;
+              createExplosion(b.x, b.y, "impact");
+
+              if (e.hp <= 0) {
+                createExplosion(e.x, e.y, "death");
+                state.crystals.push({
+                  x: e.x,
+                  y: e.y
+                });
+                state.enemies.splice(j, 1);
+              }
+
+              hit = true;
+              break;
+            }
+          }
+
+          if (hit) {
+            state.bullets.splice(i, 1);
+          }
+        }
+
+        // Movimento nemici (25 px/s verso il protagonista) e danno da contatto (200/s)
+        let takingContactDamage = false;
+        for (let i = 0; i < state.enemies.length; i++) {
+          const e = state.enemies[i];
+          if (e.hitFlash > 0) {
+            e.hitFlash = Math.max(0, e.hitFlash - dt);
+          }
+
+          const dx = state.player.x - e.x;
+          const dy = state.player.y - e.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > 0.0001) {
+            e.x += (dx / dist) * ENEMY_SPEED * dt;
+            e.y += (dy / dist) * ENEMY_SPEED * dt;
+          }
+
+          for (let j = i + 1; j < state.enemies.length; j++) {
+            const other = state.enemies[j];
+            const sdx = e.x - other.x;
+            const sdy = e.y - other.y;
+            const minSep = ENEMY_RADIUS * 1.7;
+            const sDistSq = sdx * sdx + sdy * sdy;
+            if (sDistSq > 0.0001 && sDistSq < minSep * minSep) {
+              const sDist = Math.sqrt(sDistSq);
+              const overlap = (minSep - sDist) * 0.25;
+              const nx = sdx / sDist;
+              const ny = sdy / sDist;
+              e.x += nx * overlap;
+              e.y += ny * overlap;
+              other.x -= nx * overlap;
+              other.y -= ny * overlap;
+            }
+          }
+
+          e.x = Math.max(ENEMY_RADIUS, Math.min(GAME_WIDTH - ENEMY_RADIUS, e.x));
+          e.y = Math.max(ENEMY_RADIUS, Math.min(GAME_HEIGHT - ENEMY_RADIUS, e.y));
+
+          if (circleRectCollide(e.x, e.y, ENEMY_RADIUS, state.player.x, state.player.y, PLAYER_WIDTH, PLAYER_HEIGHT)) {
+            state.player.hp -= CONTACT_DPS * dt;
+            takingContactDamage = true;
+          }
+        }
+
+        if (takingContactDamage) {
+          state.player.hitFlash = 0.1;
+        }
+
+        if (state.player.hp <= 0) {
+          state.player.hp = 0;
+          updateHud();
+          endGame(false);
+          return;
+        }
+
+        updateExplosions(dt);
+        updateHud();
+      }
+
+      function updateExplosions(dt) {
+        for (let i = state.explosions.length - 1; i >= 0; i--) {
+          const ex = state.explosions[i];
+          ex.age += dt;
+          if (ex.age >= ex.duration) {
+            state.explosions.splice(i, 1);
+            continue;
+          }
+          for (let j = 0; j < ex.particles.length; j++) {
+            const p = ex.particles[j];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.94;
+            p.vy *= 0.94;
+          }
+        }
+      }
+
+      function draw() {
+        // Mappa di gioco: piano bianco
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+        // Cristalli di EXP a terra
+        for (let i = 0; i < state.crystals.length; i++) {
+          const c = state.crystals[i];
+          const r = CRYSTAL_RADIUS;
+          ctx.beginPath();
+          ctx.moveTo(c.x, c.y - r);
+          ctx.lineTo(c.x + r * 0.72, c.y);
+          ctx.lineTo(c.x, c.y + r);
+          ctx.lineTo(c.x - r * 0.72, c.y);
+          ctx.closePath();
+          ctx.fillStyle = "#38bdf8";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "#1d4ed8";
+          ctx.stroke();
+        }
+
+        // Nemici: cerchi verdi
+        for (let i = 0; i < state.enemies.length; i++) {
+          const e = state.enemies[i];
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, ENEMY_RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = e.hitFlash > 0 ? "#86efac" : "#16a34a";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "#14532d";
+          ctx.stroke();
+
+          if (e.hp < ENEMY_MAX_HP) {
+            const barW = 24;
+            const barH = 4;
+            const bx = e.x - barW / 2;
+            const by = e.y - ENEMY_RADIUS - 8;
+            ctx.fillStyle = "#e5e7eb";
+            ctx.fillRect(bx, by, barW, barH);
+            ctx.fillStyle = "#16a34a";
+            ctx.fillRect(bx, by, barW * Math.max(0, e.hp / ENEMY_MAX_HP), barH);
+          }
+        }
+
+        // Proiettili
+        for (let i = 0; i < state.bullets.length; i++) {
+          const b = state.bullets[i];
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, BULLET_RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = "#111827";
+          ctx.fill();
+        }
+
+        // Protagonista: rettangolo rosso
+        const px = state.player.x - PLAYER_WIDTH / 2;
+        const py = state.player.y - PLAYER_HEIGHT / 2;
+
+        ctx.fillStyle = state.player.hitFlash > 0 ? "#f87171" : "#dc2626";
+        ctx.fillRect(px, py, PLAYER_WIDTH, PLAYER_HEIGHT);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.strokeRect(px, py, PLAYER_WIDTH, PLAYER_HEIGHT);
+
+        // Barra HP sopra il protagonista
+        const pBarW = 34;
+        const pBarH = 5;
+        const pBarX = state.player.x - pBarW / 2;
+        const pBarY = py - 10;
+        ctx.fillStyle = "#e5e7eb";
+        ctx.fillRect(pBarX, pBarY, pBarW, pBarH);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(pBarX, pBarY, pBarW * Math.max(0, state.player.hp / PLAYER_MAX_HP), pBarH);
+
+        // Esplosioni
+        for (let i = 0; i < state.explosions.length; i++) {
+          const ex = state.explosions[i];
+          const t = ex.age / ex.duration;
+          const alpha = Math.max(0, 1 - t);
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+
+          ctx.beginPath();
+          ctx.arc(ex.x, ex.y, ex.maxRadius * t, 0, Math.PI * 2);
+          ctx.strokeStyle = ex.ringColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = ex.color;
+          for (let j = 0; j < ex.particles.length; j++) {
+            const p = ex.particles[j];
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * (1 - t * 0.5), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+
+        update(dt);
+        draw();
+
+        requestAnimationFrame(loop);
+      }
+
+      for (let i = 0; i < upgradeButtons.length; i++) {
+        upgradeButtons[i].addEventListener("click", function () {
+          chooseUpgrade(this.getAttribute("data-upgrade"));
+        });
+      }
+
+      btnContinue.addEventListener("click", function () {
+        if (state.paused) {
+          togglePause();
+        }
+      });
+
+      btnRestart.addEventListener("click", function () {
+        initGame();
+      });
+
+      btnExit.addEventListener("click", function () {
+        exitGame();
+      });
+
+      window.addEventListener("keydown", function (e) {
+        const key = e.key.toLowerCase();
+        if (
+          key === "arrowup" ||
+          key === "arrowdown" ||
+          key === "arrowleft" ||
+          key === "arrowright" ||
+          key === " "
+        ) {
+          e.preventDefault();
+        }
+
+        if (key === "r") {
+          initGame();
+          return;
+        }
+
+        if (key === "e") {
+          togglePause();
+          return;
+        }
+
+        keys[key] = true;
+      });
+
+      window.addEventListener("keyup", function (e) {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      window.addEventListener("blur", clearKeys);
+
+      initGame();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
